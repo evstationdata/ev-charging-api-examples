@@ -1,0 +1,1185 @@
+{
+	"openapi": "3.1.0",
+	"info": {
+		"title": "EVStationData EV Charging Station API",
+		"version": "1",
+		"description": "Find public EV charging stations and charge points by coordinates or map bounds. Stations refresh nightly. Where supplied, live status updates usually run every 5 minutes, sometimes every 10 to 30. Null means unknown. See https://evstationdata.com/docs#credits for attribution and reuse.\n\nUse GET over HTTPS. Give each parameter once. HEAD follows GET without a response body. OPTIONS is public for CORS. Other methods return 405 method_not_allowed. Clients should tolerate new fields and codes.\n\nFree includes commercial use. Request rates, page sizes and monthly quotas depend on your plan. See the limits table at https://evstationdata.com/docs#limits. Monthly quotas reset at 00:00 UTC on the first. A search page, download or authenticated lookup of a missing station or country counts once. Eligible plans share a cap of 30 files per day across both downloads. See https://evstationdata.com/docs#limits."
+	},
+	"servers": [
+		{
+			"url": "https://evstationdata.com"
+		}
+	],
+	"externalDocs": {
+		"description": "Integration examples, response fields, limits and credits",
+		"url": "https://evstationdata.com/docs"
+	},
+	"security": [
+		{
+			"bearerAuth": []
+		}
+	],
+	"paths": {
+		"/v1/stations": {
+			"get": {
+				"operationId": "findStations",
+				"summary": "Find public EV charging stations near a point or inside map bounds",
+				"externalDocs": {
+					"url": "https://evstationdata.com/docs#search"
+				},
+				"description": "Supply either near or bbox. Only near accepts radius. Connector, power and availability must match the same plug group. Results include every group at each matching station. Check coverage before requiring live availability.",
+				"parameters": [
+					{
+						"name": "near",
+						"in": "query",
+						"description": "Latitude,longitude in degrees, nearest first. Use exactly one of near and bbox.",
+						"schema": {
+							"type": "array",
+							"minItems": 2,
+							"maxItems": 2,
+							"prefixItems": [
+								{
+									"minimum": -90,
+									"maximum": 90,
+									"type": "number"
+								},
+								{
+									"minimum": -180,
+									"maximum": 180,
+									"type": "number"
+								}
+							],
+							"items": {
+								"type": "number"
+							}
+						},
+						"style": "form",
+						"explode": false,
+						"example": [37.7749, -122.4194]
+					},
+					{
+						"name": "radius",
+						"in": "query",
+						"description": "Search radius in kilometres. Defaults to 10 with near. Omit for bbox.",
+						"schema": {
+							"type": "number",
+							"exclusiveMinimum": 0,
+							"maximum": 25
+						}
+					},
+					{
+						"name": "bbox",
+						"in": "query",
+						"description": "West,south,east,north in degrees, fastest matching plug first. Use instead of near and radius. East must be at least west and north at least south. For a box crossing the antimeridian, east can exceed 180.",
+						"schema": {
+							"type": "array",
+							"minItems": 4,
+							"maxItems": 4,
+							"prefixItems": [
+								{
+									"minimum": -1000000,
+									"maximum": 1000000,
+									"type": "number"
+								},
+								{
+									"minimum": -90,
+									"maximum": 90,
+									"type": "number"
+								},
+								{
+									"minimum": -1000000,
+									"maximum": 1000000,
+									"type": "number"
+								},
+								{
+									"minimum": -90,
+									"maximum": 90,
+									"type": "number"
+								}
+							],
+							"items": {
+								"type": "number"
+							}
+						},
+						"style": "form",
+						"explode": false,
+						"example": [-0.3, 51.4, 0.02, 51.6]
+					},
+					{
+						"name": "plug",
+						"in": "query",
+						"description": "Comma-separated connector codes. Match any listed type. Use ccs1 or nacs for US fast charging and ccs2 for UK fast charging.",
+						"schema": {
+							"type": "array",
+							"minItems": 1,
+							"items": {
+								"type": "string",
+								"enum": [
+									"ccs1",
+									"ccs2",
+									"nacs",
+									"chademo",
+									"type1",
+									"type2",
+									"type3",
+									"gbt",
+									"mcs",
+									"wall"
+								]
+							}
+						},
+						"style": "form",
+						"explode": false,
+						"examples": {
+							"US": {
+								"value": ["nacs", "ccs1"]
+							},
+							"UK": {
+								"value": ["ccs2"]
+							}
+						}
+					},
+					{
+						"name": "min_kw",
+						"in": "query",
+						"description": "Minimum power in kW, rounded to the nearest 0.1. A positive threshold excludes unknown power after rounding.",
+						"schema": {
+							"type": "number",
+							"minimum": 0,
+							"maximum": 10000
+						},
+						"example": 150
+					},
+					{
+						"name": "available",
+						"in": "query",
+						"description": "Set true to require a point reported free. This excludes unknown status. Omit to include all matching stations.",
+						"schema": {
+							"type": "boolean",
+							"default": false
+						}
+					},
+					{
+						"name": "limit",
+						"in": "query",
+						"description": "Stations per page. Defaults to 10 on Free and 20 on paid plans. The API caps the page size at 10 for Free, 100 for Starter, 250 for Pro and 500 for Business. If more is true, increase page to fetch the next results.",
+						"schema": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 500
+						},
+						"example": 1
+					},
+					{
+						"name": "page",
+						"in": "query",
+						"description": "Page number. Keep the same limit and filters when paging.",
+						"schema": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 1000000,
+							"default": 1
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "One page of matching stations.",
+						"headers": {
+							"X-RateLimit-Limit": {
+								"$ref": "#/components/headers/Limit"
+							},
+							"X-RateLimit-Remaining": {
+								"$ref": "#/components/headers/Remaining"
+							},
+							"X-RateLimit-Reset": {
+								"$ref": "#/components/headers/Reset"
+							},
+							"Cache-Control": {
+								"description": "Private cache for 60 seconds.",
+								"schema": {
+									"type": "string",
+									"example": "private, max-age=60"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SearchResults"
+								},
+								"examples": {
+									"SanFrancisco": {
+										"summary": "San Francisco, US. NACS or CCS1 at 150 kW or more.",
+										"description": "Local snapshot from 2026-12-23 at 18:18 UTC. GET /v1/stations?near=37.7749,-122.4194&radius=10&plug=nacs,ccs1&min_kw=150&limit=1",
+										"value": {
+											"stations": [
+												{
+													"id": "us_460714",
+													"name": "San Francisco, Rechargery Relay - CA Folsom St",
+													"operator": "IONNA",
+													"address": "1401 Folsom St, San Francisco, CA 94103",
+													"country": "US",
+													"lat": 37.772522,
+													"lon": -122.412822,
+													"distance_km": 0.64,
+													"hours": "24/7",
+													"currency": null,
+													"tax_included": null,
+													"extra_fees": null,
+													"plugs": [
+														{
+															"type": "ccs1",
+															"kw": 400,
+															"price": null,
+															"available": null,
+															"total": 6
+														},
+														{
+															"type": "nacs",
+															"kw": 400,
+															"price": null,
+															"available": null,
+															"total": 4
+														}
+													],
+													"status_at": null,
+													"source": "Alternative Fuels Data Center, U.S. Department of Energy / National Laboratory of the Rockies, afdc.energy.gov, notice: nlr.gov/disclaimer"
+												}
+											],
+											"more": true
+										}
+									},
+									"London": {
+										"summary": "London, UK. CCS2 at 150 kW or more in a map viewport.",
+										"description": "Local snapshot from 2026-12-23 at 18:18 UTC. GET /v1/stations?bbox=-0.30,51.40,0.02,51.60&plug=ccs2&min_kw=150&limit=1",
+										"value": {
+											"stations": [
+												{
+													"id": "gb_MFL_16",
+													"name": "MFG London Stratford",
+													"operator": "MFG EV Power",
+													"address": "The Grove, E15 1HP London",
+													"country": "GB",
+													"lat": 51.543921,
+													"lon": 0.006422,
+													"distance_km": null,
+													"hours": "24/7",
+													"currency": "GBP",
+													"tax_included": true,
+													"extra_fees": false,
+													"plugs": [
+														{
+															"type": "ccs2",
+															"kw": 400,
+															"price": 0.79,
+															"available": 2,
+															"total": 8
+														}
+													],
+													"status_at": "2026-12-23T18:18:00Z",
+													"source": "other"
+												}
+											],
+											"more": true
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/BadRequest"
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"402": {
+						"$ref": "#/components/responses/Quota"
+					},
+					"403": {
+						"$ref": "#/components/responses/HttpsOnly"
+					},
+					"429": {
+						"$ref": "#/components/responses/TooFast"
+					},
+					"503": {
+						"$ref": "#/components/responses/Unavailable"
+					}
+				}
+			}
+		},
+		"/v1/stations/{id}": {
+			"get": {
+				"operationId": "getStation",
+				"summary": "Look up a charging station by ID",
+				"externalDocs": {
+					"url": "https://evstationdata.com/docs#calls"
+				},
+				"description": "Use the ID returned by findStations. The distance is null. A 404 can include a replacement ID.",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"$ref": "#/components/schemas/StationId"
+						},
+						"example": "gb_MFL_16"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "The station including current information where available.",
+						"headers": {
+							"X-RateLimit-Limit": {
+								"$ref": "#/components/headers/Limit"
+							},
+							"X-RateLimit-Remaining": {
+								"$ref": "#/components/headers/Remaining"
+							},
+							"X-RateLimit-Reset": {
+								"$ref": "#/components/headers/Reset"
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": ["station"],
+									"properties": {
+										"station": {
+											"$ref": "#/components/schemas/Station"
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/BadRequest"
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"402": {
+						"$ref": "#/components/responses/Quota"
+					},
+					"403": {
+						"$ref": "#/components/responses/HttpsOnly"
+					},
+					"404": {
+						"$ref": "#/components/responses/NotFound"
+					},
+					"429": {
+						"$ref": "#/components/responses/TooFast"
+					},
+					"503": {
+						"$ref": "#/components/responses/Unavailable"
+					}
+				}
+			}
+		},
+		"/v1/coverage": {
+			"get": {
+				"operationId": "getCoverage",
+				"summary": "Check station counts and data completeness by country",
+				"externalDocs": {
+					"url": "https://evstationdata.com/docs#calls"
+				},
+				"description": "Pass a country for its totals or omit it for all countries. Shares describe stations in this dataset and are recalculated nightly.",
+				"parameters": [
+					{
+						"name": "country",
+						"in": "query",
+						"description": "Two-letter country code, case-insensitive. UK maps to GB and EL to GR.",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-zA-Z]{2}$"
+						},
+						"examples": {
+							"US": {
+								"value": "US"
+							},
+							"UK": {
+								"value": "GB"
+							}
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "A single country or a dictionary keyed by country code.",
+						"headers": {
+							"X-RateLimit-Limit": {
+								"$ref": "#/components/headers/Limit"
+							},
+							"X-RateLimit-Remaining": {
+								"$ref": "#/components/headers/Remaining"
+							},
+							"X-RateLimit-Reset": {
+								"$ref": "#/components/headers/Reset"
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"oneOf": [
+										{
+											"allOf": [
+												{
+													"$ref": "#/components/schemas/Coverage"
+												},
+												{
+													"type": "object",
+													"required": ["country"],
+													"properties": {
+														"country": {
+															"$ref": "#/components/schemas/CountryCode"
+														}
+													}
+												}
+											]
+										},
+										{
+											"type": "object",
+											"required": ["countries"],
+											"properties": {
+												"countries": {
+													"type": "object",
+													"propertyNames": {
+														"$ref": "#/components/schemas/CountryCode"
+													},
+													"additionalProperties": {
+														"$ref": "#/components/schemas/Coverage"
+													}
+												}
+											}
+										}
+									]
+								},
+								"examples": {
+									"US": {
+										"summary": "United States, local snapshot from 2026-12-23",
+										"value": {
+											"country": "US",
+											"stations": 53817,
+											"plugs": 282893,
+											"filled": {
+												"name": 0.945,
+												"operator": 0.94,
+												"address": 1,
+												"hours": 0.913,
+												"plugs": 1,
+												"power": 0.936,
+												"price": 0.177,
+												"live": 0
+											}
+										}
+									},
+									"UK": {
+										"summary": "United Kingdom, local snapshot from 2026-12-23",
+										"value": {
+											"country": "GB",
+											"stations": 26038,
+											"plugs": 72435,
+											"filled": {
+												"name": 0.553,
+												"operator": 0.937,
+												"address": 1,
+												"hours": 0.104,
+												"plugs": 1,
+												"power": 0.999,
+												"price": 0.157,
+												"live": 0.155
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/BadRequest"
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"402": {
+						"$ref": "#/components/responses/Quota"
+					},
+					"403": {
+						"$ref": "#/components/responses/HttpsOnly"
+					},
+					"404": {
+						"$ref": "#/components/responses/NotFound"
+					},
+					"429": {
+						"$ref": "#/components/responses/TooFast"
+					},
+					"503": {
+						"$ref": "#/components/responses/Unavailable"
+					}
+				}
+			}
+		},
+		"/v1/status": {
+			"get": {
+				"operationId": "getStatus",
+				"summary": "Check the last dataset build and live update times",
+				"externalDocs": {
+					"url": "https://evstationdata.com/docs#fresh"
+				},
+				"description": "Public health and freshness check. No key or quota required.",
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Global update times.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Status"
+								},
+								"examples": {
+									"snapshot": {
+										"summary": "Local snapshot from 2026-12-23 at 18:18 UTC.",
+										"value": {
+											"built_at": "2026-12-23T18:17:10Z",
+											"live_at": "2026-12-23T18:18:09Z"
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/BadRequest"
+					},
+					"403": {
+						"$ref": "#/components/responses/HttpsOnly"
+					},
+					"503": {
+						"$ref": "#/components/responses/Unavailable"
+					}
+				}
+			}
+		},
+		"/v1/export": {
+			"get": {
+				"operationId": "exportStations",
+				"summary": "Download the full station dataset",
+				"externalDocs": {
+					"url": "https://evstationdata.com/docs#copy"
+				},
+				"description": "Pro and Business only. Decompress the gzip file, then parse each line as ExportStation. No distance or live status fields are included. Save the UTC date of your successful download for /v1/changes.",
+				"responses": {
+					"200": {
+						"description": "Gzip file with one ExportStation JSON object per line after decompression.",
+						"headers": {
+							"X-RateLimit-Limit": {
+								"$ref": "#/components/headers/Limit"
+							},
+							"X-RateLimit-Remaining": {
+								"$ref": "#/components/headers/Remaining"
+							},
+							"X-RateLimit-Reset": {
+								"$ref": "#/components/headers/Reset"
+							},
+							"Content-Disposition": {
+								"description": "Attachment named stations-YYYY-MM-DD.ndjson.gz.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						},
+						"content": {
+							"application/gzip": {
+								"schema": {
+									"contentMediaType": "application/gzip"
+								},
+								"x-ndjson-item": {
+									"$ref": "#/components/schemas/ExportStation"
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/BadRequest"
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"402": {
+						"$ref": "#/components/responses/Quota"
+					},
+					"403": {
+						"$ref": "#/components/responses/Forbidden"
+					},
+					"429": {
+						"$ref": "#/components/responses/DownloadLimit"
+					},
+					"503": {
+						"$ref": "#/components/responses/Unavailable"
+					}
+				}
+			}
+		},
+		"/v1/changes": {
+			"get": {
+				"operationId": "getChanges",
+				"summary": "Download station updates and closures since a date",
+				"externalDocs": {
+					"url": "https://evstationdata.com/docs#copy"
+				},
+				"description": "Pro and Business only. Upsert each station by ID. Remove closed IDs and follow replaced_by if present. The file may include the previous day to cover midnight imports. Expect overlap and save a new UTC date only after success.",
+				"parameters": [
+					{
+						"name": "since",
+						"in": "query",
+						"description": "UTC date of the last successful sync, YYYY-MM-DD. Up to 30 days of history are retained. If the date is too old, fetch /v1/export.",
+						"schema": {
+							"type": "string",
+							"format": "date"
+						},
+						"required": true
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Gzip file with one Change JSON object per line after decompression.",
+						"headers": {
+							"X-RateLimit-Limit": {
+								"$ref": "#/components/headers/Limit"
+							},
+							"X-RateLimit-Remaining": {
+								"$ref": "#/components/headers/Remaining"
+							},
+							"X-RateLimit-Reset": {
+								"$ref": "#/components/headers/Reset"
+							},
+							"Content-Disposition": {
+								"description": "Attachment named changes-YYYY-MM-DD.ndjson.gz.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						},
+						"content": {
+							"application/gzip": {
+								"schema": {
+									"contentMediaType": "application/gzip"
+								},
+								"x-ndjson-item": {
+									"$ref": "#/components/schemas/Change"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "bad_request for an invalid date or parameter. For since_too_old, restart with /v1/export.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"402": {
+						"$ref": "#/components/responses/Quota"
+					},
+					"403": {
+						"$ref": "#/components/responses/Forbidden"
+					},
+					"429": {
+						"$ref": "#/components/responses/DownloadLimit"
+					},
+					"503": {
+						"$ref": "#/components/responses/Unavailable"
+					}
+				}
+			}
+		}
+	},
+	"components": {
+		"securitySchemes": {
+			"bearerAuth": {
+				"type": "http",
+				"scheme": "bearer",
+				"description": "Get a free key at https://evstationdata.com/account. Send Authorization: Bearer YOUR_KEY from your server. Keep the key out of URLs, client apps and chat."
+			}
+		},
+		"headers": {
+			"Limit": {
+				"description": "Monthly request quota.",
+				"schema": {
+					"type": "integer",
+					"minimum": 0
+				}
+			},
+			"Remaining": {
+				"description": "Requests left for the month.",
+				"schema": {
+					"type": "integer",
+					"minimum": 0
+				}
+			},
+			"Reset": {
+				"description": "Monthly reset in Unix seconds.",
+				"schema": {
+					"type": "integer",
+					"format": "int64"
+				}
+			}
+		},
+		"responses": {
+			"BadRequest": {
+				"description": "bad_request. Check parameter names, values, duplicates and required combinations.",
+				"content": {
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/Error"
+						}
+					}
+				}
+			},
+			"Unauthorized": {
+				"description": "key_missing, key_wrong or key_removed. Check the bearer key.",
+				"content": {
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/Error"
+						}
+					}
+				}
+			},
+			"Quota": {
+				"description": "quota_used. Wait until resets_at or change plan.",
+				"content": {
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/Error"
+						}
+					}
+				}
+			},
+			"HttpsOnly": {
+				"description": "https_only. Use HTTPS.",
+				"content": {
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/Error"
+						}
+					}
+				}
+			},
+			"Forbidden": {
+				"description": "plan_too_small for a plan without downloads, or https_only for an HTTP address.",
+				"content": {
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/Error"
+						}
+					}
+				}
+			},
+			"NotFound": {
+				"description": "not_found. Unknown country, or missing, closed or replaced station. Follow replaced_by when present.",
+				"headers": {
+					"X-RateLimit-Limit": {
+						"$ref": "#/components/headers/Limit"
+					},
+					"X-RateLimit-Remaining": {
+						"$ref": "#/components/headers/Remaining"
+					},
+					"X-RateLimit-Reset": {
+						"$ref": "#/components/headers/Reset"
+					}
+				},
+				"content": {
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/Error"
+						}
+					}
+				}
+			},
+			"TooFast": {
+				"description": "too_fast. Slow down and retry after the indicated delay.",
+				"headers": {
+					"Retry-After": {
+						"description": "Seconds to wait.",
+						"schema": {
+							"type": "integer",
+							"minimum": 1
+						}
+					}
+				},
+				"content": {
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/Error"
+						}
+					}
+				}
+			},
+			"DownloadLimit": {
+				"description": "too_fast or downloads_used. For the daily cap, wait until resets_at.",
+				"headers": {
+					"Retry-After": {
+						"description": "Seconds to wait for too_fast only.",
+						"schema": {
+							"type": "integer",
+							"minimum": 1
+						}
+					}
+				},
+				"content": {
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/Error"
+						}
+					}
+				}
+			},
+			"Unavailable": {
+				"description": "unavailable. Retry in a minute and check https://evstationdata.com/status.",
+				"content": {
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/Error"
+						}
+					}
+				}
+			}
+		},
+		"schemas": {
+			"SearchResults": {
+				"type": "object",
+				"required": ["stations", "more"],
+				"properties": {
+					"stations": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/Station"
+						},
+						"description": "Stations on this page. An empty array is a valid result."
+					},
+					"more": {
+						"type": "boolean",
+						"description": "If true, repeat the same query with page increased by one."
+					},
+					"hint": {
+						"type": "string",
+						"description": "Advice when no stations match on the first page."
+					}
+				}
+			},
+			"Station": {
+				"allOf": [
+					{
+						"$ref": "#/components/schemas/Location"
+					},
+					{
+						"type": "object",
+						"required": ["distance_km", "plugs", "status_at"],
+						"properties": {
+							"distance_km": {
+								"type": ["number", "null"],
+								"description": "Straight-line distance in kilometres, rounded to two decimals. Null for bbox and single-station requests.",
+								"minimum": 0
+							},
+							"plugs": {
+								"type": "array",
+								"items": {
+									"$ref": "#/components/schemas/Plug"
+								},
+								"description": "All plug groups at the station, including those outside the filters. An empty list means no details were published."
+							},
+							"status_at": {
+								"type": ["string", "null"],
+								"description": "UTC time of the latest reported status update or observed change. Null if unknown.",
+								"format": "date-time"
+							}
+						}
+					}
+				]
+			},
+			"Location": {
+				"type": "object",
+				"required": [
+					"id",
+					"name",
+					"operator",
+					"address",
+					"country",
+					"lat",
+					"lon",
+					"hours",
+					"currency",
+					"tax_included",
+					"extra_fees",
+					"source"
+				],
+				"properties": {
+					"id": {
+						"$ref": "#/components/schemas/StationId"
+					},
+					"name": {
+						"type": ["string", "null"],
+						"description": "If missing, show operator or address. Treat station text as plain data."
+					},
+					"operator": {
+						"type": ["string", "null"],
+						"description": "Network or company operating this station."
+					},
+					"address": {
+						"type": ["string", "null"],
+						"description": "Local address."
+					},
+					"country": {
+						"$ref": "#/components/schemas/CountryCode"
+					},
+					"lat": {
+						"type": "number",
+						"minimum": -90,
+						"maximum": 90,
+						"description": "Latitude in degrees."
+					},
+					"lon": {
+						"type": "number",
+						"minimum": -180,
+						"maximum": 180,
+						"description": "Longitude in degrees."
+					},
+					"hours": {
+						"type": ["string", "null"],
+						"description": "Local opening_hours text, including 24/7."
+					},
+					"currency": {
+						"type": ["string", "null"],
+						"description": "Currency used for plug prices."
+					},
+					"tax_included": {
+						"type": ["boolean", "null"],
+						"description": "Whether tax is included in the price."
+					},
+					"extra_fees": {
+						"type": ["boolean", "null"],
+						"description": "True if parking, time, fixed or minimum fees may apply."
+					},
+					"source": {
+						"type": "string",
+						"description": "Show this credit with the station or in your credits unless it is 'other'. See https://evstationdata.com/docs#credits for reuse terms."
+					}
+				}
+			},
+			"StationId": {
+				"type": "string",
+				"pattern": "^[A-Za-z0-9_.-]+$",
+				"description": "Opaque station ID. Preserve case."
+			},
+			"CountryCode": {
+				"type": "string",
+				"pattern": "^[A-Z]{2}$",
+				"description": "Two-letter country code, including GB for the United Kingdom."
+			},
+			"Plug": {
+				"allOf": [
+					{
+						"$ref": "#/components/schemas/ExportPlug"
+					},
+					{
+						"type": "object",
+						"required": ["available"],
+						"properties": {
+							"available": {
+								"type": ["integer", "null"],
+								"description": "Points reported free for this group. Zero means none reported free. Null means unknown.",
+								"minimum": 0
+							}
+						}
+					}
+				]
+			},
+			"ExportPlug": {
+				"type": "object",
+				"required": ["type", "kw", "price", "total"],
+				"properties": {
+					"type": {
+						"type": "string",
+						"description": "Connector code. Allow new codes in responses."
+					},
+					"kw": {
+						"type": ["number", "null"],
+						"description": "Maximum charging power in kW, or the lower bound if only a class is published."
+					},
+					"price": {
+						"type": ["number", "null"],
+						"description": "Price per kWh without a subscription in station currency, at noon if time-dependent. Zero means no energy charge. Check extra_fees."
+					},
+					"total": {
+						"type": "integer",
+						"minimum": 1,
+						"description": "Points with this plug type, power and price. A multi-standard point can count in several groups."
+					}
+				}
+			},
+			"Coverage": {
+				"type": "object",
+				"required": ["stations", "plugs", "filled"],
+				"properties": {
+					"stations": {
+						"type": "integer",
+						"minimum": 1,
+						"description": "Stations in this dataset."
+					},
+					"plugs": {
+						"type": "integer",
+						"minimum": 0,
+						"description": "Sum of plug group totals. A point may count multiple times."
+					},
+					"filled": {
+						"$ref": "#/components/schemas/FieldCoverage"
+					}
+				}
+			},
+			"FieldCoverage": {
+				"type": "object",
+				"required": ["name", "operator", "address", "hours", "plugs", "power", "price", "live"],
+				"properties": {
+					"name": {
+						"$ref": "#/components/schemas/Fraction"
+					},
+					"operator": {
+						"$ref": "#/components/schemas/Fraction"
+					},
+					"address": {
+						"$ref": "#/components/schemas/Fraction"
+					},
+					"hours": {
+						"$ref": "#/components/schemas/Fraction"
+					},
+					"plugs": {
+						"$ref": "#/components/schemas/Fraction"
+					},
+					"power": {
+						"$ref": "#/components/schemas/Fraction"
+					},
+					"price": {
+						"$ref": "#/components/schemas/Fraction"
+					},
+					"live": {
+						"$ref": "#/components/schemas/Fraction"
+					}
+				},
+				"description": "Shares of stations with each field present. Power and price require at least one group with a value. Live means at least one point linked to a status feed. A reading can still be unknown."
+			},
+			"Fraction": {
+				"type": "number",
+				"minimum": 0,
+				"maximum": 1,
+				"description": "Fraction of stations, rounded to the nearest 0.001. Tiny nonzero shares can round to zero."
+			},
+			"Status": {
+				"type": "object",
+				"required": ["built_at", "live_at"],
+				"properties": {
+					"built_at": {
+						"type": ["string", "null"],
+						"description": "UTC time of the station dataset build.",
+						"format": "date-time"
+					},
+					"live_at": {
+						"type": ["string", "null"],
+						"description": "UTC time of the latest live update job. Individual feeds may be older.",
+						"format": "date-time"
+					}
+				}
+			},
+			"ExportStation": {
+				"allOf": [
+					{
+						"$ref": "#/components/schemas/Location"
+					},
+					{
+						"type": "object",
+						"required": ["plugs"],
+						"properties": {
+							"plugs": {
+								"type": "array",
+								"items": {
+									"$ref": "#/components/schemas/ExportPlug"
+								}
+							}
+						}
+					}
+				]
+			},
+			"Change": {
+				"oneOf": [
+					{
+						"$ref": "#/components/schemas/ExportStation"
+					},
+					{
+						"type": "object",
+						"required": ["id", "closed"],
+						"properties": {
+							"id": {
+								"$ref": "#/components/schemas/StationId"
+							},
+							"closed": {
+								"type": "boolean",
+								"const": true
+							},
+							"replaced_by": {
+								"$ref": "#/components/schemas/StationId"
+							}
+						}
+					}
+				]
+			},
+			"Error": {
+				"type": "object",
+				"required": ["code", "error"],
+				"properties": {
+					"code": {
+						"type": "string",
+						"description": "Stable machine-readable code. Use this rather than parsing the error message.",
+						"examples": [
+							"bad_request",
+							"since_too_old",
+							"key_missing",
+							"key_wrong",
+							"key_removed",
+							"quota_used",
+							"plan_too_small",
+							"https_only",
+							"not_found",
+							"method_not_allowed",
+							"too_fast",
+							"downloads_used",
+							"unavailable"
+						]
+					},
+					"error": {
+						"type": "string",
+						"description": "Human-readable explanation and next step."
+					},
+					"resets_at": {
+						"type": "string",
+						"format": "date-time",
+						"description": "UTC reset time for quota or rate limits."
+					},
+					"replaced_by": {
+						"$ref": "#/components/schemas/StationId",
+						"description": "Replacement ID when a station has moved to another record."
+					}
+				}
+			}
+		}
+	}
+}
