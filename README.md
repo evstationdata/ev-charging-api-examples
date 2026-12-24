@@ -1,3 +1,5 @@
+<a href="https://evstationdata.com/"><img src="docs/logo.png" width="72" alt="EVStationData"></a>
+
 # EV charging station API examples
 
 Working code to find public EV charging stations in Europe, North America and beyond, near a point or inside a map, with their plugs, power, prices and live availability where operators publish them. A web map, an iOS app, a Python search and a local database, all on the [EVStationData API](https://evstationdata.com/).
