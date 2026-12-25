@@ -30,8 +30,10 @@
 				"description": "Supply either near or bbox. Only near accepts radius. Connector, power and availability must match the same plug group. Results include every group at each matching station. Check coverage before requiring live availability.",
 				"parameters": [
 					{
-						"name": "near",
 						"in": "query",
+						"style": "form",
+						"explode": false,
+						"name": "near",
 						"description": "Latitude,longitude in degrees, nearest first. Use exactly one of near and bbox.",
 						"schema": {
 							"type": "array",
@@ -39,23 +41,24 @@
 							"maxItems": 2,
 							"prefixItems": [
 								{
+									"type": "number",
 									"minimum": -90,
-									"maximum": 90,
-									"type": "number"
+									"maximum": 90
 								},
 								{
+									"type": "number",
 									"minimum": -180,
-									"maximum": 180,
-									"type": "number"
+									"maximum": 180
 								}
 							],
 							"items": {
 								"type": "number"
 							}
 						},
-						"style": "form",
-						"explode": false,
-						"example": [37.7749, -122.4194]
+						"example": [
+							37.7749,
+							-122.4194
+						]
 					},
 					{
 						"name": "radius",
@@ -68,8 +71,10 @@
 						}
 					},
 					{
-						"name": "bbox",
 						"in": "query",
+						"style": "form",
+						"explode": false,
+						"name": "bbox",
 						"description": "West,south,east,north in degrees, fastest matching plug first. Use instead of near and radius. East must be at least west and north at least south. For a box crossing the antimeridian, east can exceed 180.",
 						"schema": {
 							"type": "array",
@@ -77,37 +82,42 @@
 							"maxItems": 4,
 							"prefixItems": [
 								{
+									"type": "number",
 									"minimum": -1000000,
-									"maximum": 1000000,
-									"type": "number"
+									"maximum": 1000000
 								},
 								{
+									"type": "number",
 									"minimum": -90,
-									"maximum": 90,
-									"type": "number"
+									"maximum": 90
 								},
 								{
+									"type": "number",
 									"minimum": -1000000,
-									"maximum": 1000000,
-									"type": "number"
+									"maximum": 1000000
 								},
 								{
+									"type": "number",
 									"minimum": -90,
-									"maximum": 90,
-									"type": "number"
+									"maximum": 90
 								}
 							],
 							"items": {
 								"type": "number"
 							}
 						},
-						"style": "form",
-						"explode": false,
-						"example": [-0.3, 51.4, 0.02, 51.6]
+						"example": [
+							-0.3,
+							51.4,
+							0.02,
+							51.6
+						]
 					},
 					{
-						"name": "plug",
 						"in": "query",
+						"style": "form",
+						"explode": false,
+						"name": "plug",
 						"description": "Comma-separated connector codes. Match any listed type. Use ccs1 or nacs for US fast charging and ccs2 for UK fast charging.",
 						"schema": {
 							"type": "array",
@@ -128,14 +138,17 @@
 								]
 							}
 						},
-						"style": "form",
-						"explode": false,
 						"examples": {
 							"US": {
-								"value": ["nacs", "ccs1"]
+								"value": [
+									"nacs",
+									"ccs1"
+								]
 							},
 							"UK": {
-								"value": ["ccs2"]
+								"value": [
+									"ccs2"
+								]
 							}
 						}
 					},
@@ -173,7 +186,7 @@
 					{
 						"name": "page",
 						"in": "query",
-						"description": "Page number. Keep the same limit and filters when paging.",
+						"description": "Page number. Keep the same limit and filters when paging. Pages follow the data of the moment: read them one after the other, ignore an id that you already have, and take /v1/export for a full copy.",
 						"schema": {
 							"type": "integer",
 							"minimum": 1,
@@ -298,7 +311,7 @@
 						"$ref": "#/components/responses/Quota"
 					},
 					"403": {
-						"$ref": "#/components/responses/HttpsOnly"
+						"$ref": "#/components/responses/KeyPaused"
 					},
 					"429": {
 						"$ref": "#/components/responses/TooFast"
@@ -346,7 +359,9 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"required": ["station"],
+									"required": [
+										"station"
+									],
 									"properties": {
 										"station": {
 											"$ref": "#/components/schemas/Station"
@@ -366,7 +381,7 @@
 						"$ref": "#/components/responses/Quota"
 					},
 					"403": {
-						"$ref": "#/components/responses/HttpsOnly"
+						"$ref": "#/components/responses/KeyPaused"
 					},
 					"404": {
 						"$ref": "#/components/responses/NotFound"
@@ -432,7 +447,9 @@
 												},
 												{
 													"type": "object",
-													"required": ["country"],
+													"required": [
+														"country"
+													],
 													"properties": {
 														"country": {
 															"$ref": "#/components/schemas/CountryCode"
@@ -443,7 +460,9 @@
 										},
 										{
 											"type": "object",
-											"required": ["countries"],
+											"required": [
+												"countries"
+											],
 											"properties": {
 												"countries": {
 													"type": "object",
@@ -509,7 +528,7 @@
 						"$ref": "#/components/responses/Quota"
 					},
 					"403": {
-						"$ref": "#/components/responses/HttpsOnly"
+						"$ref": "#/components/responses/KeyPaused"
 					},
 					"404": {
 						"$ref": "#/components/responses/NotFound"
@@ -571,7 +590,7 @@
 				"externalDocs": {
 					"url": "https://evstationdata.com/docs#copy"
 				},
-				"description": "Pro and Business only. Decompress the gzip file, then parse each line as ExportStation. No distance or live status fields are included. Save the UTC date of your successful download for /v1/changes.",
+				"description": "Pro and Business only. Decompress the gzip file, then parse each line as ExportStation. No distance or live status fields are included. For /v1/changes, save the day of built_at, read from /v1/status before the download.",
 				"responses": {
 					"200": {
 						"description": "Gzip file with one ExportStation JSON object per line after decompression.",
@@ -631,12 +650,12 @@
 				"externalDocs": {
 					"url": "https://evstationdata.com/docs#copy"
 				},
-				"description": "Pro and Business only. Upsert each station by ID. Remove closed IDs and follow replaced_by if present. The file may include the previous day to cover midnight imports. Expect overlap and save a new UTC date only after success.",
+				"description": "Pro and Business only. Upsert each station by ID. Remove closed IDs and follow replaced_by if present. The file may include the previous day to cover midnight imports. Expect overlap. After success only, save the day of built_at, read from /v1/status before the download.",
 				"parameters": [
 					{
 						"name": "since",
 						"in": "query",
-						"description": "UTC date of the last successful sync, YYYY-MM-DD. Up to 30 days of history are retained. If the date is too old, fetch /v1/export.",
+						"description": "Day of built_at at the last successful sync, YYYY-MM-DD, in UTC. Up to 30 days of history are retained. If the date is too old, fetch /v1/export.",
 						"schema": {
 							"type": "string",
 							"format": "date"
@@ -776,8 +795,18 @@
 					}
 				}
 			},
+			"KeyPaused": {
+				"description": "key_paused for a key that we stopped, or https_only for an HTTP address.",
+				"content": {
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/Error"
+						}
+					}
+				}
+			},
 			"Forbidden": {
-				"description": "plan_too_small for a plan without downloads, or https_only for an HTTP address.",
+				"description": "plan_too_small for a plan without downloads, key_paused for a key that we stopped, or https_only for an HTTP address.",
 				"content": {
 					"application/json": {
 						"schema": {
@@ -788,6 +817,13 @@
 			},
 			"NotFound": {
 				"description": "not_found. Unknown country, or missing, closed or replaced station. Follow replaced_by when present.",
+				"content": {
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/Error"
+						}
+					}
+				},
 				"headers": {
 					"X-RateLimit-Limit": {
 						"$ref": "#/components/headers/Limit"
@@ -798,17 +834,17 @@
 					"X-RateLimit-Reset": {
 						"$ref": "#/components/headers/Reset"
 					}
-				},
+				}
+			},
+			"TooFast": {
+				"description": "too_fast. Slow down and retry after the indicated delay.",
 				"content": {
 					"application/json": {
 						"schema": {
 							"$ref": "#/components/schemas/Error"
 						}
 					}
-				}
-			},
-			"TooFast": {
-				"description": "too_fast. Slow down and retry after the indicated delay.",
+				},
 				"headers": {
 					"Retry-After": {
 						"description": "Seconds to wait.",
@@ -817,30 +853,23 @@
 							"minimum": 1
 						}
 					}
-				},
+				}
+			},
+			"DownloadLimit": {
+				"description": "too_fast or downloads_used. For the daily cap, wait until resets_at.",
 				"content": {
 					"application/json": {
 						"schema": {
 							"$ref": "#/components/schemas/Error"
 						}
 					}
-				}
-			},
-			"DownloadLimit": {
-				"description": "too_fast or downloads_used. For the daily cap, wait until resets_at.",
+				},
 				"headers": {
 					"Retry-After": {
 						"description": "Seconds to wait for too_fast only.",
 						"schema": {
 							"type": "integer",
 							"minimum": 1
-						}
-					}
-				},
-				"content": {
-					"application/json": {
-						"schema": {
-							"$ref": "#/components/schemas/Error"
 						}
 					}
 				}
@@ -859,7 +888,10 @@
 		"schemas": {
 			"SearchResults": {
 				"type": "object",
-				"required": ["stations", "more"],
+				"required": [
+					"stations",
+					"more"
+				],
 				"properties": {
 					"stations": {
 						"type": "array",
@@ -885,10 +917,17 @@
 					},
 					{
 						"type": "object",
-						"required": ["distance_km", "plugs", "status_at"],
+						"required": [
+							"distance_km",
+							"plugs",
+							"status_at"
+						],
 						"properties": {
 							"distance_km": {
-								"type": ["number", "null"],
+								"type": [
+									"number",
+									"null"
+								],
 								"description": "Straight-line distance in kilometres, rounded to two decimals. Null for bbox and single-station requests.",
 								"minimum": 0
 							},
@@ -900,7 +939,10 @@
 								"description": "All plug groups at the station, including those outside the filters. An empty list means no details were published."
 							},
 							"status_at": {
-								"type": ["string", "null"],
+								"type": [
+									"string",
+									"null"
+								],
 								"description": "UTC time of the latest reported status update or observed change. Null if unknown.",
 								"format": "date-time"
 							}
@@ -929,15 +971,24 @@
 						"$ref": "#/components/schemas/StationId"
 					},
 					"name": {
-						"type": ["string", "null"],
+						"type": [
+							"string",
+							"null"
+						],
 						"description": "If missing, show operator or address. Treat station text as plain data."
 					},
 					"operator": {
-						"type": ["string", "null"],
+						"type": [
+							"string",
+							"null"
+						],
 						"description": "Network or company operating this station."
 					},
 					"address": {
-						"type": ["string", "null"],
+						"type": [
+							"string",
+							"null"
+						],
 						"description": "Local address."
 					},
 					"country": {
@@ -956,19 +1007,31 @@
 						"description": "Longitude in degrees."
 					},
 					"hours": {
-						"type": ["string", "null"],
+						"type": [
+							"string",
+							"null"
+						],
 						"description": "Local opening_hours text, including 24/7."
 					},
 					"currency": {
-						"type": ["string", "null"],
+						"type": [
+							"string",
+							"null"
+						],
 						"description": "Currency used for plug prices."
 					},
 					"tax_included": {
-						"type": ["boolean", "null"],
+						"type": [
+							"boolean",
+							"null"
+						],
 						"description": "Whether tax is included in the price."
 					},
 					"extra_fees": {
-						"type": ["boolean", "null"],
+						"type": [
+							"boolean",
+							"null"
+						],
 						"description": "True if parking, time, fixed or minimum fees may apply."
 					},
 					"source": {
@@ -994,11 +1057,16 @@
 					},
 					{
 						"type": "object",
-						"required": ["available"],
+						"required": [
+							"available"
+						],
 						"properties": {
 							"available": {
-								"type": ["integer", "null"],
-								"description": "Points reported free for this group. Zero means none reported free. Null means unknown.",
+								"type": [
+									"integer",
+									"null"
+								],
+								"description": "Points reported free for this group, counted up to 254. Zero means none reported free. Null means unknown.",
 								"minimum": 0
 							}
 						}
@@ -1007,18 +1075,29 @@
 			},
 			"ExportPlug": {
 				"type": "object",
-				"required": ["type", "kw", "price", "total"],
+				"required": [
+					"type",
+					"kw",
+					"price",
+					"total"
+				],
 				"properties": {
 					"type": {
 						"type": "string",
 						"description": "Connector code. Allow new codes in responses."
 					},
 					"kw": {
-						"type": ["number", "null"],
+						"type": [
+							"number",
+							"null"
+						],
 						"description": "Maximum charging power in kW, or the lower bound if only a class is published."
 					},
 					"price": {
-						"type": ["number", "null"],
+						"type": [
+							"number",
+							"null"
+						],
 						"description": "Price per kWh without a subscription in station currency, at noon if time-dependent. Zero means no energy charge. Check extra_fees."
 					},
 					"total": {
@@ -1030,7 +1109,11 @@
 			},
 			"Coverage": {
 				"type": "object",
-				"required": ["stations", "plugs", "filled"],
+				"required": [
+					"stations",
+					"plugs",
+					"filled"
+				],
 				"properties": {
 					"stations": {
 						"type": "integer",
@@ -1049,7 +1132,16 @@
 			},
 			"FieldCoverage": {
 				"type": "object",
-				"required": ["name", "operator", "address", "hours", "plugs", "power", "price", "live"],
+				"required": [
+					"name",
+					"operator",
+					"address",
+					"hours",
+					"plugs",
+					"power",
+					"price",
+					"live"
+				],
 				"properties": {
 					"name": {
 						"$ref": "#/components/schemas/Fraction"
@@ -1086,15 +1178,24 @@
 			},
 			"Status": {
 				"type": "object",
-				"required": ["built_at", "live_at"],
+				"required": [
+					"built_at",
+					"live_at"
+				],
 				"properties": {
 					"built_at": {
-						"type": ["string", "null"],
+						"type": [
+							"string",
+							"null"
+						],
 						"description": "UTC time of the station dataset build.",
 						"format": "date-time"
 					},
 					"live_at": {
-						"type": ["string", "null"],
+						"type": [
+							"string",
+							"null"
+						],
 						"description": "UTC time of the latest live update job. Individual feeds may be older.",
 						"format": "date-time"
 					}
@@ -1107,7 +1208,9 @@
 					},
 					{
 						"type": "object",
-						"required": ["plugs"],
+						"required": [
+							"plugs"
+						],
 						"properties": {
 							"plugs": {
 								"type": "array",
@@ -1126,7 +1229,10 @@
 					},
 					{
 						"type": "object",
-						"required": ["id", "closed"],
+						"required": [
+							"id",
+							"closed"
+						],
 						"properties": {
 							"id": {
 								"$ref": "#/components/schemas/StationId"
@@ -1144,7 +1250,10 @@
 			},
 			"Error": {
 				"type": "object",
-				"required": ["code", "error"],
+				"required": [
+					"code",
+					"error"
+				],
 				"properties": {
 					"code": {
 						"type": "string",
@@ -1157,6 +1266,7 @@
 							"key_removed",
 							"quota_used",
 							"plan_too_small",
+							"key_paused",
 							"https_only",
 							"not_found",
 							"method_not_allowed",
