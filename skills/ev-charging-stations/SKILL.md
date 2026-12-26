@@ -26,7 +26,7 @@ Send every call to `https://evstationdata.com` over HTTPS, as a GET, with the he
 
 - `plug=ccs2,type2`: any of `ccs1`, `ccs2`, `nacs`, `chademo`, `type1`, `type2`, `type3`, `gbt`, `mcs`, `wall`. Use `ccs1` and `nacs` for fast charging in North America, `ccs2` in Europe.
 - `min_kw=150` leaves out the plugs whose power is unknown.
-- `available=true` leaves out the stations without a live status. Don't set it by default, above all in the United States, where few stations have one.
+- `available=true` keeps only the stations with a plug reported free. It leaves out those that are full and those without a live status. Don't set it by default, above all in the United States, where few stations have one.
 - `limit`: 10 by default on Free and 20 on paid plans. The most is 10 on Free, 100 on Starter, 250 on Pro, 500 on Business, and a higher number is lowered without an error. A full page costs one request, like a short one: on a map, ask for the most.
 - `page=2`: the next stations, with the same filters and `limit`.
 

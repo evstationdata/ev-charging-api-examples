@@ -6,7 +6,7 @@
     "Call the API from a server. Never put the API key in a web page, a mobile app or a repository.",
     "/v1/stations needs exactly one of near and bbox. near takes latitude first. bbox takes west, south, east, north.",
     "null means unknown. available: 0 means that no plug is reported free, available: null means that nobody says.",
-    "Leave available=true off by default: it hides every station without a live status.",
+    "Leave available=true off by default: it keeps only stations with a plug reported free, and hides those without a live status.",
     "A station lists all its plugs, even those outside the filter. Check type and kw before showing a price or a status.",
     "When more is true, ask for the next page or tell people to zoom in.",
     "Show the source of each station as its credit, unless it is other.",

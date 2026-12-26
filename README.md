@@ -75,7 +75,7 @@ The web map, the Python search and the download each have a [step-by-step guide]
 
 ## Before you ship
 
-- **`null` means unknown.** An `available` of `0` means that no plug is reported free. A `null` means that nobody says. The filter `available=true` hides every station without a live status.
+- **`null` means unknown.** An `available` of `0` means that no plug is reported free. A `null` means that nobody says. The filter `available=true` keeps only the stations with a plug reported free, so it hides those without a live status too.
 - **Live status depends on the country.** It is common in parts of Europe and still rare in the United States. Compare [coverage by country](https://evstationdata.com/coverage) before you promise it.
 - **Coordinates come in two orders.** `near` takes latitude first. `bbox` takes west, south, east, north, as Leaflet, MapLibre and Mapbox give them.
 - **Show the `source`** of the stations you display, unless it is `other`. Their licence asks for it. See [credits](https://evstationdata.com/docs#credits).
