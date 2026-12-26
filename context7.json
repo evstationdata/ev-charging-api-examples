@@ -1,0 +1,15 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "EVStationData EV Charging Station API",
+  "description": "REST API for public EV charging stations in Europe, North America and beyond. Search near a GPS point or inside a map, filter by plug (CCS2, CCS1, NACS, Type 2, CHAdeMO) and power, and read prices and live availability where operators publish them. Examples in JavaScript, Python and Swift.",
+  "rules": [
+    "Call the API from a server. Never put the API key in a web page, a mobile app or a repository.",
+    "/v1/stations needs exactly one of near and bbox. near takes latitude first. bbox takes west, south, east, north.",
+    "null means unknown. available: 0 means that no plug is reported free, available: null means that nobody says.",
+    "Leave available=true off by default: it hides every station without a live status.",
+    "A station lists all its plugs, even those outside the filter. Check type and kw before showing a price or a status.",
+    "When more is true, ask for the next page or tell people to zoom in.",
+    "Show the source of each station as its credit, unless it is other.",
+    "Don't call the API each time a map moves. Search on a button or once the map rests."
+  ]
+}
