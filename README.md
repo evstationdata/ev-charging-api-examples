@@ -67,7 +67,7 @@ cd ev-charging-api-examples
 | [nearby-ev-chargers.py](nearby-ev-chargers.py)               | The five nearest stations with a NACS or CCS1 plug of 150 kW or more | `python3 nearby-ev-chargers.py`                                                                              |
 | [ev-charging-data-download.py](ev-charging-data-download.py) | Every station in SQLite, then only the changes of each day           | `python3 ev-charging-data-download.py`, Pro or Business key                                                  |
 
-They have no dependency to install. All of them read the key from `EVSTATIONDATA_KEY`, except the iOS app: it asks the map server, because anyone can read a key shipped inside an app. On a real iPhone, put that server online first and change its address in `Stations.swift`.
+They have no dependency to install. All of them read the key from `EVSTATIONDATA_KEY`, except the iOS app: it asks the map server, because anyone can read a key shipped inside an app. The server only answers your own computer. For a real iPhone, put it online first: replace that check with a limit on the searches of each visitor, and change the address in `Stations.swift`.
 
 <img src="docs/ios-app.jpg" width="300" alt="iOS app with charging stations on a map of London and the plugs of the selected one">
 

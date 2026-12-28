@@ -80,14 +80,22 @@ search(london);
 </html>`;
 
 const origin = "http://127.0.0.1:3000";
+const hosts = ["127.0.0.1:3000", "localhost:3000"];
 createServer(async (req, res) => {
-	const url = new URL(req.url, origin);
+	const url = URL.parse(req.url, origin);
+	if (!url) return res.writeHead(400).end();
 	if (url.pathname === "/") {
 		res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
 		return res.end(page);
 	}
 	if (url.pathname !== "/stations") return res.writeHead(404).end();
 	const headers = { "Content-Type": "application/json" };
+	// Each search costs one of your requests: another site that you visit must not ask. Browsers name
+	// it in this header, apps don't send it. The host too, since a site can give its name to your computer.
+	const from = req.headers["sec-fetch-site"] ?? "same-origin";
+	if (from !== "same-origin" || !hosts.includes(req.headers.host)) {
+		return res.writeHead(403, headers).end(JSON.stringify({ error: "Open " + origin }));
+	}
 	try {
 		const response = await stations(url.searchParams.get("bbox") || "");
 		const data = await response.json();
